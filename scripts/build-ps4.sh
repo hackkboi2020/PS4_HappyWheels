@@ -50,7 +50,11 @@ do_stage() {
     if [ "$EDITION" = steam ]; then check_identity; fi
     mkdir -p "$S/sce_sys" "$S/h5" "$S/app"
     cp "$b/h5_eboot/eboot.bin" "$S/eboot.bin"
-    cp "${HW_ICON:-$HW_GAME/resources/icon.png}" "$S/sce_sys/icon0.png"
+    # the icon: HW_ICON, else the Steam copy's (if you have it), else the project's own wheel
+    icon="${HW_ICON:-}"
+    [ -n "$icon" ] || { [ -f "$HW_GAME/resources/icon.png" ] && icon="$HW_GAME/resources/icon.png"; } || true
+    [ -n "$icon" ] || icon="$HW/docs/images/icon0.png"
+    cp "$icon" "$S/sce_sys/icon0.png"
     rsync -a --delete "$HW/runtime/js/" "$S/h5/js/"
     rsync -a --delete "$HW/runtime/fonts/" "$S/h5/fonts/"
     cp -u "$WISP_BUILD/sysroot/share/icu/77.1/icudt77l.dat" "$S/h5/"

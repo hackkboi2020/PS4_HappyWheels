@@ -1,7 +1,13 @@
 name: Build the package (your own PC)
-# The .pkg needs the PS4 toolchain (ps4-kit) and the OrbisWeb build trees, which GitHub's servers do not have.
-# This runs on a runner YOU set up on the WSL/Linux machine that has them (repo Settings > Actions > Runners >
-# New self-hosted runner), then Actions > "Build the package" > Run workflow. It has not been run yet.
+# GitHub's servers can't build this: the .pkg needs the PS4 toolchain (ps4-kit) and the OrbisWeb build trees, which are
+# on a PC. So the build job runs on a "self-hosted runner": a small program you start on that PC (see docs/BUILDING.md,
+# "Building from GitHub"). With no runner running, the job just says "Waiting for a runner" until it is started.
+#
+# Actions > "Build the package (your own PC)" > Run workflow, then:
+#   version   the package version, e.g. 00.08
+#   kbm       USB keyboard and mouse on the console
+#   release   tick this to also publish the .pkg as a release (it shows on the Releases tab)
+#   prerelease  mark that release as a pre-release
 on:
   workflow_dispatch:
     inputs:
@@ -12,17 +18,87 @@ on:
         description: 'Keyboard and mouse on the console (HW_KBM=1)'
         type: boolean
         default: true
+      release:
+        description: 'Publish the package as a GitHub release'
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark the release as a pre-release'
+        type: boolean
+        default: true
+permissions:
+  contents: write
 jobs:
   build:
+    name: Build (5 steps)
     runs-on: [self-hosted, linux]
+    timeout-minutes: 300
+    env:
+      HW_VERSION: ${{ inputs.version }}
+      HW_KBM: ${{ inputs.kbm && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        env:
-          HW_VERSION: ${{ inputs.version }}
-          HW_KBM: ${{ inputs.kbm && '1' || '0' }}
-        run: bash scripts/build-ps4.sh
+      - name: '[1/5] Get the project'
+        uses: actions/checkout@v4
+
+      - name: '[2/5] Check this PC has the tools'
+        run: |
+          missing=0
+          for p in "$HOME/ps4-kit/toolchain/env.sh" "$HOME/wisp-build" "${HB:-$HOME/hw-build}/ps4/lib/libh5jsc.a"; do
+            if [ -e "$p" ]; then echo "found   $p"; else echo "MISSING $p"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo
+            echo "This PC is not set up for the build yet. Do the one-time steps in docs/BUILDING.md (ps4-kit, OrbisWeb's"
+            echo "build tree, then build-host-deps.sh, pack-jsc.sh and build-mesa.sh), then run this again."
+            exit 1
+          fi
+
+      - name: '[3/5] Build the program (the long part: watch the % lines)'
+        run: |
+          set -o pipefail
+          bash scripts/build-ps4.sh build 2>&1 | bash scripts/progress.sh "Compiling"
+
+      - name: '[4/5] Put the app files together'
+        run: bash scripts/build-ps4.sh stage
+
+      - name: '[5/5] Make the package'
+        run: |
+          bash scripts/build-ps4.sh pkg
+          ls -la out/*.pkg
+          {
+            echo "### Built HappyWheels-v${HW_VERSION}.pkg"
+            echo
+            echo "Size: $(du -h out/HappyWheels-v${HW_VERSION}.pkg | cut -f1). Keyboard and mouse: ${HW_KBM}."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         with:
           name: HappyWheels-v${{ inputs.version }}
-          path: out/*.pkg
+          path: out/HappyWheels-v${{ inputs.version }}.pkg
+          # (the release keeps its own copy; a build that is not released stays a week)
+          retention-days: ${{ inputs.release && 1 || 7 }}
+
+  release:
+    name: Publish the release
+    needs: build
+    if: ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HappyWheels-v${{ inputs.version }}
+          path: pkg
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ inputs.version }}
+          PRE: ${{ inputs.prerelease && '--prerelease' || '' }}
+        run: |
+          ls -la pkg
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" pkg/*.pkg --clobber
+          else
+            gh release create "$TAG" pkg/*.pkg --target "$GITHUB_SHA" --title "$TAG" --notes-file docs/RELEASE-NOTES.md $PRE
+          fi
+          echo "### Release $TAG is on the Releases tab" >> "$GITHUB_STEP_SUMMARY"
