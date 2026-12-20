@@ -1,0 +1,330 @@
+{
+ "default": "keys",
+ "all": {
+  "pass": {
+   "files": [
+    "recorded/pass"
+   ],
+   "gain": 0.55
+  }
+ },
+ "sets": [
+  {
+   "id": "keys",
+   "label": "Keys and switches",
+   "map": {
+    "move": {
+     "files": [
+      "recorded/key1",
+      "recorded/key2",
+      "recorded/key3",
+      "recorded/key4",
+      "recorded/key5"
+     ],
+     "gain": 0.85,
+     "vary": 0.06
+    },
+    "tick": {
+     "files": [
+      "recorded/key1",
+      "recorded/key3"
+     ],
+     "gain": 0.7,
+     "rate": 1.35
+    },
+    "accept": {
+     "files": [
+      "recorded/key2",
+      "recorded/key4"
+     ],
+     "gain": 1.0,
+     "rate": 0.92
+    },
+    "tab": {
+     "files": [
+      "recorded/key5",
+      "recorded/key3"
+     ],
+     "gain": 0.9,
+     "rate": 0.82
+    },
+    "back": {
+     "files": [
+      "uisfx/mechanical/back"
+     ],
+     "gain": 1.0
+    },
+    "on": {
+     "files": [
+      "uisfx/mechanical/toggle-on"
+     ],
+     "gain": 1.0
+    },
+    "off": {
+     "files": [
+      "uisfx/mechanical/toggle-off"
+     ],
+     "gain": 1.0
+    },
+    "denied": {
+     "files": [
+      "uisfx/mechanical/blocked"
+     ],
+     "gain": 0.9
+    },
+    "go": {
+     "files": [
+      "uisfx/mechanical/start"
+     ],
+     "gain": 1.0
+    }
+   }
+  },
+  {
+   "id": "mechanical",
+   "label": "Mechanical",
+   "map": {
+    "move": {
+     "files": [
+      "uisfx/mechanical/hover"
+     ],
+     "gain": 0.9
+    },
+    "tick": {
+     "files": [
+      "uisfx/mechanical/snap"
+     ],
+     "gain": 0.7
+    },
+    "accept": {
+     "files": [
+      "uisfx/mechanical/select"
+     ],
+     "gain": 1.0
+    },
+    "tab": {
+     "files": [
+      "uisfx/mechanical/focus"
+     ],
+     "gain": 1.0
+    },
+    "back": {
+     "files": [
+      "uisfx/mechanical/back"
+     ],
+     "gain": 1.0
+    },
+    "on": {
+     "files": [
+      "uisfx/mechanical/toggle-on"
+     ],
+     "gain": 1.0
+    },
+    "off": {
+     "files": [
+      "uisfx/mechanical/toggle-off"
+     ],
+     "gain": 1.0
+    },
+    "denied": {
+     "files": [
+      "uisfx/mechanical/blocked"
+     ],
+     "gain": 0.9
+    },
+    "go": {
+     "files": [
+      "uisfx/mechanical/start"
+     ],
+     "gain": 1.0
+    }
+   }
+  },
+  {
+   "id": "rubber",
+   "label": "Rubber",
+   "map": {
+    "move": {
+     "files": [
+      "uisfx/rubber/hover"
+     ],
+     "gain": 0.9
+    },
+    "tick": {
+     "files": [
+      "uisfx/rubber/snap"
+     ],
+     "gain": 0.7
+    },
+    "accept": {
+     "files": [
+      "uisfx/rubber/select"
+     ],
+     "gain": 1.0
+    },
+    "tab": {
+     "files": [
+      "uisfx/rubber/focus"
+     ],
+     "gain": 1.0
+    },
+    "back": {
+     "files": [
+      "uisfx/rubber/back"
+     ],
+     "gain": 1.0
+    },
+    "on": {
+     "files": [
+      "uisfx/rubber/toggle-on"
+     ],
+     "gain": 1.0
+    },
+    "off": {
+     "files": [
+      "uisfx/rubber/toggle-off"
+     ],
+     "gain": 1.0
+    },
+    "denied": {
+     "files": [
+      "uisfx/rubber/blocked"
+     ],
+     "gain": 0.9
+    },
+    "go": {
+     "files": [
+      "uisfx/rubber/start"
+     ],
+     "gain": 1.0
+    }
+   }
+  },
+  {
+   "id": "organic",
+   "label": "Organic",
+   "map": {
+    "move": {
+     "files": [
+      "uisfx/organic/hover"
+     ],
+     "gain": 0.9
+    },
+    "tick": {
+     "files": [
+      "uisfx/organic/snap"
+     ],
+     "gain": 0.7
+    },
+    "accept": {
+     "files": [
+      "uisfx/organic/select"
+     ],
+     "gain": 1.0
+    },
+    "tab": {
+     "files": [
+      "uisfx/organic/focus"
+     ],
+     "gain": 1.0
+    },
+    "back": {
+     "files": [
+      "uisfx/organic/back"
+     ],
+     "gain": 1.0
+    },
+    "on": {
+     "files": [
+      "uisfx/organic/toggle-on"
+     ],
+     "gain": 1.0
+    },
+    "off": {
+     "files": [
+      "uisfx/organic/toggle-off"
+     ],
+     "gain": 1.0
+    },
+    "denied": {
+     "files": [
+      "uisfx/organic/blocked"
+     ],
+     "gain": 0.9
+    },
+    "go": {
+     "files": [
+      "uisfx/organic/start"
+     ],
+     "gain": 1.0
+    }
+   }
+  },
+  {
+   "id": "minimal",
+   "label": "Minimal",
+   "map": {
+    "move": {
+     "files": [
+      "uisfx/minimal/hover"
+     ],
+     "gain": 0.9
+    },
+    "tick": {
+     "files": [
+      "uisfx/minimal/snap"
+     ],
+     "gain": 0.7
+    },
+    "accept": {
+     "files": [
+      "uisfx/minimal/select"
+     ],
+     "gain": 1.0
+    },
+    "tab": {
+     "files": [
+      "uisfx/minimal/focus"
+     ],
+     "gain": 1.0
+    },
+    "back": {
+     "files": [
+      "uisfx/minimal/back"
+     ],
+     "gain": 1.0
+    },
+    "on": {
+     "files": [
+      "uisfx/minimal/toggle-on"
+     ],
+     "gain": 1.0
+    },
+    "off": {
+     "files": [
+      "uisfx/minimal/toggle-off"
+     ],
+     "gain": 1.0
+    },
+    "denied": {
+     "files": [
+      "uisfx/minimal/blocked"
+     ],
+     "gain": 0.9
+    },
+    "go": {
+     "files": [
+      "uisfx/minimal/start"
+     ],
+     "gain": 1.0
+    }
+   }
+  },
+  {
+   "id": "synth",
+   "label": "Made by the app",
+   "map": {},
+   "noall": true
+  }
+ ]
+}

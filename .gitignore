@@ -1,0 +1,10 @@
+# packages and console logs stay on the PC
+out/
+logs/
+*.pkg
+# screenshots of the game (its art is not ours to publish)
+docs/shots/
+__pycache__/
+*.pyc
+# the user's own recordings in app/sounds/recorded/ come from a stock-sound preview: not ours to publish
+app/sounds/recorded/
