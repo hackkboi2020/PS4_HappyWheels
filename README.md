@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iHaiDeeZ/HappyWheels-PS4/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iHaiDeeZ/HappyWheels-PS4?label=release&color=ffb648"></a>
+  <a href="https://github.com/hackkboi2020/PS4_HappyWheels/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/hackkboi2020/PS4_HappyWheels?include_prereleases&label=release&color=ffb648"></a>
+  <a href="https://github.com/hackkboi2020/PS4_HappyWheels/actions/workflows/check.yml"><img alt="Check" src="https://github.com/hackkboi2020/PS4_HappyWheels/actions/workflows/check.yml/badge.svg"></a>
   <img alt="PS4 homebrew" src="https://img.shields.io/badge/PS4-homebrew-1f5fd6">
   <img alt="HTML5 game, own runtime" src="https://img.shields.io/badge/HTML5-own%20runtime-4ea05c">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff8ad4"></a>
@@ -12,7 +13,7 @@
 <h3 align="center">Happy Wheels on your PS4, played with a controller.</h3>
 
 <p align="center">
-  <a href="https://github.com/iHaiDeeZ/HappyWheels-PS4/releases/latest"><b>⬇ Get the latest release</b></a> ·
+  <a href="https://github.com/hackkboi2020/PS4_HappyWheels/releases/latest"><b>⬇ Get the latest release</b></a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#the-quick-menu">Quick menu</a> ·
@@ -97,7 +98,7 @@ Nothing copyrighted is in this repository or the package: the game comes from it
 connection the first time the app starts.
 
 1. Grab the latest **`HappyWheels-vXX.XX.pkg`** from the
-   [releases page](https://github.com/iHaiDeeZ/HappyWheels-PS4/releases/latest) and install it with
+   [releases page](https://github.com/hackkboi2020/PS4_HappyWheels/releases/latest) and install it with
    GoldHEN's **Package Installer**.
 2. Start **Happy Wheels**. The first start downloads the game and shows how far it has got: the
    title screen, the featured levels and a first level take about 16 MB, and levels and characters
@@ -199,7 +200,7 @@ When a screen or a dialog opens, one of its options is chosen for you, as consol
 with the D-pad, or use the pointer.
 
 **Something looks wrong or the app closes.**
-[Open an issue](https://github.com/iHaiDeeZ/HappyWheels-PS4/issues) with what you were doing, your
+[Open an issue](https://github.com/hackkboi2020/PS4_HappyWheels/issues) with what you were doing, your
 console and firmware, and `/data/HappyWheels/h5.log`.
 
 ## Good to know
@@ -238,6 +239,8 @@ controller support. How it all fits together is in [`docs/DESIGN.md`](docs/DESIG
 
 ## Thanks
 
+- **[iHaiDeeZ](https://github.com/iHaiDeeZ/HappyWheels-PS4)**: the original Happy Wheels PS4 port this is built on, with the runtime, the build tree tools ([ps4-kit](https://github.com/iHaiDeeZ/ps4-kit), [OrbisWeb](https://github.com/iHaiDeeZ/OrbisWeb)) it needs.
+- **[UI SFX](https://github.com/romainsimon/uisfx)** by Yuki Capital: some of the menu sounds (CC0).
 - **[Fancy Force](https://totaljerkface.com)**: Happy Wheels, by Jim Bonacci and team.
 - **[WebKit](https://webkit.org)**: JavaScriptCore, the engine that runs the game's code.
 - **[Skia](https://skia.org)**, **[Mesa](https://mesa3d.org)**, **[curl](https://curl.se)** and

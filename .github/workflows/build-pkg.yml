@@ -1,0 +1,28 @@
+name: Build the package (your own PC)
+# The .pkg needs the PS4 toolchain (ps4-kit) and the OrbisWeb build trees, which GitHub's servers do not have.
+# This runs on a runner YOU set up on the WSL/Linux machine that has them (repo Settings > Actions > Runners >
+# New self-hosted runner), then Actions > "Build the package" > Run workflow. It has not been run yet.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version, e.g. 00.08'
+        required: true
+      kbm:
+        description: 'Keyboard and mouse on the console (HW_KBM=1)'
+        type: boolean
+        default: true
+jobs:
+  build:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          HW_VERSION: ${{ inputs.version }}
+          HW_KBM: ${{ inputs.kbm && '1' || '0' }}
+        run: bash scripts/build-ps4.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HappyWheels-v${{ inputs.version }}
+          path: out/*.pkg

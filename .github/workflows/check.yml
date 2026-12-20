@@ -1,0 +1,16 @@
+name: Check
+# Runs on every push and pull request: the app's scripts parse, the files they load exist, the sound sets are complete.
+# (The .pkg itself is not built here: it needs the PS4 toolchain. See docs/BUILDING.md.)
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: bash scripts/check.sh

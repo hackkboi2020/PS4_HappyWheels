@@ -1,0 +1,21 @@
+name: Release
+# Push a tag like v00.08 and this makes a GitHub release from docs/RELEASE-NOTES.md (a pre-release: edit it on
+# GitHub once the .pkg is attached). The .pkg is built on your own PC (docs/BUILDING.md) and added to the release by hand.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: bash scripts/check.sh
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file docs/RELEASE-NOTES.md --prerelease
