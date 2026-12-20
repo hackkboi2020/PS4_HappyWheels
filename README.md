@@ -218,6 +218,8 @@ console and firmware, and `/data/HappyWheels/h5.log`.
 
 ## Building
 
+Step by step: [`docs/BUILDING.md`](docs/BUILDING.md).
+
 The app is built in WSL (Ubuntu) with [ps4-kit](https://github.com/iHaiDeeZ/ps4-kit) (the OpenOrbis
 toolchain) and the build tree of [OrbisWeb](https://github.com/iHaiDeeZ/OrbisWeb), whose JavaScriptCore
 (with its JIT), Skia and Mesa (with the `ps4gl` front end) it reuses.
