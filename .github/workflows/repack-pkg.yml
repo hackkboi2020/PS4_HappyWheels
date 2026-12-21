@@ -70,15 +70,29 @@ jobs:
       - name: '[5/7] Download the base package'
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.base_repo }}
+          TAG: ${{ inputs.base_tag }}
         run: |
           bash scripts/ci-step.sh 5 7 "Download the base package"
           mkdir -p base
-          tag='${{ inputs.base_tag }}'
-          if [ -n "$tag" ]; then
-            gh release download "$tag" -R '${{ inputs.base_repo }}' --pattern 'HappyWheels-v*.pkg' --dir base
-          else
-            gh release download -R '${{ inputs.base_repo }}' --pattern 'HappyWheels-v*.pkg' --dir base
+          echo "Releases of $REPO:"
+          gh release list -R "$REPO" --limit 30 || true
+          if [ -z "$TAG" ]; then
+            # the newest release (pre-releases too) that has a HappyWheels-v*.pkg attached
+            for t in $(gh release list -R "$REPO" --limit 30 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName'); do
+              if gh release view "$t" -R "$REPO" --json assets --jq '.assets[].name' | grep -Eq '^HappyWheels-v.*\.pkg$'; then TAG="$t"; break; fi
+            done
           fi
+          if [ -z "$TAG" ]; then
+            echo
+            echo "::error title=No base package::No release of $REPO has a HappyWheels-v*.pkg attached."
+            echo "Fix: upload the package you already have installed on your PS4 (HappyWheels-vXX.XX.pkg) to a release of THIS repository"
+            echo "(Releases > Draft a new release > tag 'base' > attach the .pkg > Publish), then run this again with"
+            echo "base_repo = $GITHUB_REPOSITORY and base_tag = base."
+            exit 1
+          fi
+          echo "Using $REPO $TAG"
+          gh release download "$TAG" -R "$REPO" --pattern 'HappyWheels-v*.pkg' --dir base
           ls -la base
 
       - name: '[6/7] Make the new package (6 small steps inside)'
