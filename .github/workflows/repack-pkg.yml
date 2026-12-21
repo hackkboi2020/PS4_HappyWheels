@@ -1,0 +1,125 @@
+name: Make the package
+# Makes HappyWheels-vXX.YY.pkg on GitHub's own servers, with no PC and no toolchain: it takes the newest published
+# package (iHaiDeeZ's release), keeps the program inside it, and puts this repository's app files (launcher, settings,
+# sounds, controls...) in. What it can't do is compile C++: a change in runtime/src (e.g. the console's own keyboard and
+# mouse code) needs the full build, docs/BUILDING.md.
+#
+# Actions > "Make the package" > Run workflow:
+#   version     for example 00.08
+#   release     tick to also publish it as a release (it shows on the Releases tab, with the package attached)
+#   prerelease  mark that release as a pre-release
+#   base_repo / base_tag   whose package to start from (the newest release of iHaiDeeZ/HappyWheels-PS4 by default)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version, e.g. 00.08 (higher than the installed one)'
+        required: true
+        default: '00.08'
+      release:
+        description: 'Publish it as a GitHub release (with the package attached)'
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark the release as a pre-release'
+        type: boolean
+        default: true
+      base_repo:
+        description: 'Repository whose release package to start from'
+        default: 'iHaiDeeZ/HappyWheels-PS4'
+      base_tag:
+        description: 'Its release tag (empty: the newest)'
+        default: ''
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Make the package (7 steps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+      PSB: ${{ github.workspace }}/psb
+    steps:
+      - name: '[1/7] Get the project'
+        uses: actions/checkout@v4
+
+      - name: '[2/7] Check the project'
+        run: |
+          bash scripts/ci-step.sh 2 7 "Check the project"
+          [[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || { echo "version must look like 00.08"; exit 1; }
+          bash scripts/check.sh
+
+      - name: '[3/7] Get the .NET tools'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: '[4/7] Build PkgTool, the tool that makes packages'
+        run: |
+          bash scripts/ci-step.sh 4 7 "Build PkgTool"
+          mkdir -p "$PSB/tools"
+          git clone -q https://github.com/iHaiDeeZ/ps4-kit.git "$PSB/kit"
+          git -C "$PSB/kit" checkout -q 9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1
+          export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+          export LIBORBISPKG="$PSB/tools/LibOrbisPkg"
+          git clone -q https://github.com/maxton/LibOrbisPkg.git "$LIBORBISPKG"
+          bash "$PSB/kit/scripts/build-pkgtool.sh" "$PSB/pkgtool"
+          ls "$PSB/pkgtool/PkgTool.Core.dll"
+
+      - name: '[5/7] Download the base package'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/ci-step.sh 5 7 "Download the base package"
+          mkdir -p base
+          tag='${{ inputs.base_tag }}'
+          if [ -n "$tag" ]; then
+            gh release download "$tag" -R '${{ inputs.base_repo }}' --pattern 'HappyWheels-v*.pkg' --dir base
+          else
+            gh release download -R '${{ inputs.base_repo }}' --pattern 'HappyWheels-v*.pkg' --dir base
+          fi
+          ls -la base
+
+      - name: '[6/7] Make the new package (6 small steps inside)'
+        run: |
+          export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+          export PKGTOOL="dotnet $PSB/pkgtool/PkgTool.Core.dll"
+          bash scripts/repack-pkg.sh base/HappyWheels-v*.pkg "$VERSION" out
+          {
+            echo "### HappyWheels-v$VERSION.pkg"
+            echo
+            echo "Size: $(du -h out/HappyWheels-v$VERSION.pkg | cut -f1). Base: $(basename base/*.pkg)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: '[7/7] Keep the package'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HappyWheels-v${{ inputs.version }}
+          path: out/HappyWheels-v${{ inputs.version }}.pkg
+          retention-days: ${{ inputs.release && 1 || 7 }}
+
+  release:
+    name: Publish the release
+    needs: build
+    if: ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HappyWheels-v${{ inputs.version }}
+          path: pkg
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ inputs.version }}
+          PRE: ${{ inputs.prerelease && '--prerelease' || '' }}
+        run: |
+          ls -la pkg
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" pkg/*.pkg --clobber
+          else
+            gh release create "$TAG" pkg/*.pkg --target "$GITHUB_SHA" --title "$TAG" --notes-file docs/RELEASE-NOTES.md $PRE
+          fi
+          echo "### Release $TAG is on the Releases tab" >> "$GITHUB_STEP_SUMMARY"

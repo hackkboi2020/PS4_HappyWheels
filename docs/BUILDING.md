@@ -1,5 +1,29 @@
 # Building the package
 
+## The easy way: on GitHub, no PC needed
+
+**Actions > Make the package > Run workflow.** It makes `HappyWheels-vXX.YY.pkg` on GitHub's own servers by
+taking the newest published package (from iHaiDeeZ's releases), keeping the program inside it, and putting this
+repository's app files in (launcher, settings, sounds, controls, account, debug) and its runtime scripts. Fill in:
+- **version**: for example `00.08` (higher than the one installed).
+- **release**: tick it to also publish the package as a release. It shows on the repo's **Releases** tab with
+  the package attached and `docs/RELEASE-NOTES.md` as its text. Unticked, the file is on the run's page under
+  *Artifacts* for a week.
+- **prerelease**: mark that release as a pre-release.
+
+The run page shows seven steps (the first run takes about 5 to 10 minutes: step 4 builds the packaging tool) and each
+prints a line like `>>> [####---] step 4 of 7`. Step 6 prints six small steps of its own and ends with a check
+that the new package, unpacked again, has the project's files and the original program.
+
+What this can't do is change the compiled program (`runtime/src/*.cpp`). The console's own USB keyboard and mouse
+support is such a change, so a package made this way doesn't have it. (Playing through Chiaki doesn't need it: Chiaki
+sends controller input only.) For that, use the full build below.
+
+The recordings in `app/sounds/recorded/` are in `.gitignore`. A package made on GitHub only has them if you put that
+folder in the repository yourself; without them the sounds that use them fall back to the ones the app makes.
+
+## The full build, on your own PC
+
 The app is built on a PC, in **WSL (Ubuntu)**, into a `.pkg` you install on a jailbroken PS4.
 You need, once:
 

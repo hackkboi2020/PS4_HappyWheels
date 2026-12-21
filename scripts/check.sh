@@ -21,6 +21,8 @@ done
 
 # 3. the shell scripts parse
 for f in scripts/*.sh; do bash -n "$f" || bad "$f does not parse"; done
+for f in scripts/*.py; do python3 -m py_compile "$f" || bad "$f does not parse"; done
+find scripts -name __pycache__ -prune -exec rm -r {} + 2>/dev/null || true
 
 # 4. the sound sets: valid JSON, every file named is there (the recordings in app/sounds/recorded are optional)
 node -e '

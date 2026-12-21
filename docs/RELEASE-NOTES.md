@@ -14,6 +14,7 @@
 - Docs: new `docs/BUILDING.md`, updated README and `docs/DESIGN.md`. New checks (`scripts/check.sh`) and GitHub workflows.
 
 ## Known issues
+- The package is made by putting the new app files into the v00.07 package, so the program inside is still v00.07's: the console's own USB keyboard and mouse support (a C++ change) is not in it. Controllers, the launcher, settings, sounds and the account tools are.
 - The PS4 mouse code is a guess at the console's data format and may not work.
 - Render scale is untested against the real game. Chiaki's re-encoding also softens the picture; raise Chiaki's resolution and bitrate.
 - Autofill may not recognise the game's login fields; use the "Type saved username/password" actions in Settings > Account.
