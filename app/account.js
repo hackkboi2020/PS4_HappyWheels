@@ -12,7 +12,7 @@
 const G = globalThis;
 const J = H5.js;
 const ui = J.ui;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 
 const USER = /^(user(name)?|login(name)?|e-?mail|account|user[-_ ]?id)$/i;
 const PASS = /^(pass(word)?|pwd|passwd)$/i;

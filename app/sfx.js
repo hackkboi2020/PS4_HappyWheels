@@ -21,7 +21,7 @@
 'use strict';
 const G = globalThis;
 const J = H5.js;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 const AC = G.AudioContext;
 const none = { enabled: false, play() { return null; }, roll() { return null; }, warm() {}, ready: () => false };
 if (!AC || !H5.audio) { G.HW_SFX = none; return; }

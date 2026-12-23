@@ -1,4 +1,32 @@
-# v00.08: launcher, settings, keyboard & mouse, sound
+# v00.09: the game has internet again, and the game waits for Play
+
+> Test build. Checked on a PC mock of the console; not yet run on a real PS4.
+
+## Fixed
+- **No internet, no levels (v00.08 bug).** The new settings object had the same global name (`HW_SETTINGS`) as the game's own config, which holds the site address, and replaced it. The app's settings are now `HW_PREFS`, and `scripts/check.sh` fails if any file other than `online.js` / `steam.js` assigns `HW_SETTINGS` again.
+- **The animation lagged and the game could be heard under it.** The game is no longer started with the launcher. **Play** starts it (or the end of the animation, in "animation only" mode, or straight away if the launcher is off). You are not let in before the game is really up: the launcher shows what it is doing (checking for a newer game, getting the game, starting) and a second press of Play does not skip the wait.
+- **A failed start is no longer a blank screen.** If the game cannot be downloaded, the launcher shows why in red and Play tries again.
+
+## New
+- **Controller and keyboard / mouse, each on or off** (Settings > Controller, and > Keyboard & Mouse). Both are on by default and work at the same time; at least one always stays on. The menus answer to either regardless.
+- **Connection check.** The launcher tests the connection to totaljerkface.com a moment after it opens and says so under the menu ("connected", or "no connection: levels need the internet", with whether a copy of the game is already on the PS4). Settings > Debug has a "Test the connection" button.
+- Settings > Debug: **Delete the downloaded game files** (clears the copy on the PS4 so it downloads fresh; settings and sign-in are kept).
+- `hw-settings.json` has a new `input` section (`pad`, `kbm`).
+
+## If the controller still does not move
+Do this and send the result: open Settings > Debug, switch on **Input viewer**, press a button, and send a screenshot, together with the result of **Test the connection**. (With v00.08 the likely cause was that no level ever loaded, so there was nothing to drive.)
+
+## Known issues
+- The package is made by putting the new app files into your base package, so the program inside is the base's: the console's own USB keyboard and mouse support (a C++ change) is not in it. Chiaki users send only controller input anyway.
+- The game's own sound can start a moment before the launcher closes once Play has been pressed.
+- Not run on a real PS4 yet.
+
+## Credits
+Some menu sounds are from [UI SFX](https://github.com/romainsimon/uisfx) by Yuki Capital (audio CC0, code MIT).
+
+---
+
+# Earlier: v00.08: launcher, settings, keyboard & mouse, sound
 
 > Test build. Checked on a PC mock of the console; not yet run on a real PS4.
 

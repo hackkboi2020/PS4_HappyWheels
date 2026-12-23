@@ -15,8 +15,17 @@ while read -r name; do
     [ -z "$name" ] && continue
     [ -f "runtime/js/$name" ] || [ -f "runtime/js/$name.js" ] || bad "runtime/js/order.txt names $name, which is missing"
 done < runtime/js/order.txt
-for name in $(grep -oE "'(sfx|account|debug|settingsui|launcher|settings|gameui|controls)'" app/main.js | tr -d "'" | sort -u); do
+# (every name in a list of quoted words next to loadScript, and every H5.paths.app + '/x.js')
+for name in $( { grep -oE "paths\.app \+ '/[a-z0-9_-]+\.js'" app/main.js | sed -E "s/.*'\/([a-z0-9_-]+)\.js'/\1/"; grep -oE "\[('[a-z0-9_-]+',? *)+\]" app/main.js | tr -d "[]' " | tr ',' '\n'; } | sort -u); do
+    [ -z "$name" ] && continue
     [ -f "app/$name.js" ] || bad "app/main.js loads app/$name.js, which is missing"
+done
+
+# 2b. the game's own HW_SETTINGS (its site address and so on) is set by online.js / steam.js and nothing else: a second
+# assignment replaces it and the game has no internet (this was a real bug). The app's own settings are HW_PREFS.
+for f in app/*.js; do
+    case "$f" in app/online.js|app/steam.js) continue;; esac
+    if grep -nE "HW_SETTINGS *=[^=]" "$f" >/dev/null; then bad "$f assigns HW_SETTINGS, which is the game's own config (use HW_PREFS)"; fi
 done
 
 # 3. the shell scripts parse

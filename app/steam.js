@@ -28,6 +28,7 @@ G.HW_APP.start = function () {
     }
     H5.log(1, 'app: the game\'s scripts ran in ' + Math.round(H5.now() - t0) + ' ms');
     J.documentLoaded();
+    G.HW_APP.scriptsRan = true;
 };
 
 })(globalThis.__h5);

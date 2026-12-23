@@ -14,7 +14,7 @@ const J = H5.js;
 const ui = J.ui;
 const P = J.pad;
 const K = J.kbm;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 const raw = H5.padState;   // [connected, timestamp, buttons x17, axes x4, ...]
 
 // ---------------------------------------------------------------- the session, caught as it starts
@@ -121,11 +121,12 @@ J.beforeFrame.push(now => {
     if (padDown & ~hide || (raw[0] > 0 && (Math.abs(raw[19]) > 0.6 || Math.abs(raw[20]) > 0.6))) state.device = 'pad';
 
     const drive = playing && !menuOpen;
+    const usePad = S.get('input.pad'), useKbm = S.get('input.kbm');   // (the settings: both can be on; the menus work with either either way)
     const keysLive = (playing || pausedSession()) && !menuOpen;
     const res = {};
     for (const a of S.ACTIONS) {
-        const padOn = S.binds('pad', a.id).some(t => on.has(t));
-        const kbmOn = !!K && S.binds('kbm', a.id).some(kbmTokenOn);
+        const padOn = usePad && S.binds('pad', a.id).some(t => on.has(t));
+        const kbmOn = useKbm && !!K && S.binds('kbm', a.id).some(kbmTokenOn);
         const newPad = padOn && !before.pad[a.id], newKbm = kbmOn && !before.kbm[a.id];
         before.pad[a.id] = padOn;
         before.kbm[a.id] = kbmOn;

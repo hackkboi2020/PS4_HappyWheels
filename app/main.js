@@ -41,13 +41,26 @@ H5.loadScript(H5.paths.app + '/gameui.js', 'h5://app/gameui.js');
 // the controller and keyboard as the settings bind them (the Steam edition's game has its own controller support)
 if (online) H5.loadScript(H5.paths.app + '/controls.js', 'h5://app/controls.js');
 // the saved sign-in, the debug readouts, the settings screen and the launcher
-for (const name of ['sfx', 'account', 'debug', 'settingsui', 'launcher']) H5.loadScript(H5.paths.app + '/' + name + '.js', 'h5://app/' + name + '.js');
+for (const name of ['sfx', 'netcheck', 'account', 'debug', 'settingsui', 'launcher']) H5.loadScript(H5.paths.app + '/' + name + '.js', 'h5://app/' + name + '.js');
 
 // keep the saved options when the app closes
 G.addEventListener('pagehide', () => J.flushStorage());
 
-G.HW_APP.start();
-// the launcher opens on the first frame; the game loads behind it
-G.HW_LAUNCHER.start();
+// The game does not start behind the launcher's animation (that made the animation stutter, and the game's sound
+// played under it): it starts when the launcher says so (Play), or at once when there is no launcher.
+{
+    const realStart = G.HW_APP.start;
+    let started = false;
+    G.HW_APP.begin = function () {
+        if (started && !G.HW_APP.failed) return;   // (a start that failed may be tried again)
+        started = true;
+        G.HW_APP.startedAt = H5.now();
+        H5.log(1, 'app: the game starts');
+        realStart();
+    };
+    G.HW_APP.started = () => started;
+    // (the launcher opens on the first frame; it takes over when it has something to show)
+    if (!(G.HW_LAUNCHER && G.HW_LAUNCHER.start())) G.HW_APP.begin();
+}
 
 })(globalThis.__h5);

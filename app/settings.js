@@ -2,7 +2,7 @@
 // the controls and the debug tools. (The runtime's own pointer and frame counter settings stay in
 // runtime-settings.json, edited through J.ui.settings: the settings screen shows both.)
 //
-// HW_SETTINGS.get('video.renderScale'), .set(path, value), .onChange(fn(path, value)); every value is checked
+// HW_PREFS.get('video.renderScale'), .set(path, value), .onChange(fn(path, value)); every value is checked
 // against the schema below when it is read from the file, so a hand-edited or older file cannot break a start.
 (function (H5) {
 'use strict';
@@ -52,6 +52,7 @@ const LAUNCHER_MODES = ['menu', 'intro', 'off'];
 const DEFAULTS = {
     video: { renderScale: 1 },
     launcher: { mode: 'menu' },     // 'menu': the animation, then the menu; 'intro': the animation, then the game; 'off'
+    input: { pad: true, kbm: true },   // which devices play the game: both at once, or one (never none)
     controller: { leanThreshold: 0.45, triggerThreshold: 0.35, lightbar: 'default' },
     keyboard: { mouseSensitivity: 1, typeDirect: true },
     binds: { pad: PAD_BINDS, kbm: KBM_BINDS },
@@ -71,6 +72,10 @@ function clean(src)
     const out = {
         video: { renderScale: RENDER_SCALES.includes(s.video && s.video.renderScale) ? s.video.renderScale : d.video.renderScale },
         launcher: { mode: LAUNCHER_MODES.includes(s.launcher && s.launcher.mode) ? s.launcher.mode : d.launcher.mode },
+        input: (() => {
+            const i = s.input || {}, pad = bool(i.pad, true), kbm = bool(i.kbm, true);
+            return pad || kbm ? { pad, kbm } : { pad: true, kbm: true };   // (neither is not a choice: the player would have no way in)
+        })(),
         controller: {
             leanThreshold: num(s.controller && s.controller.leanThreshold, 0.2, 0.9, d.controller.leanThreshold),
             triggerThreshold: num(s.controller && s.controller.triggerThreshold, 0.1, 0.9, d.controller.triggerThreshold),
@@ -116,7 +121,7 @@ let saveTimer = 0;
 let sessionPassword = data.account.password;   // kept while the app runs, whether or not it is saved to the file
 const listeners = [];
 
-const S = G.HW_SETTINGS = {
+const S = G.HW_PREFS = {
     ACTIONS, PAD_TOKENS, PAD_LABELS, PAD_BUTTON_INDEX, RENDER_SCALES, LIGHTBARS, LAUNCHER_MODES, DEFAULTS,
     bootRenderScale: data.video.renderScale,   // what this run started with (the page reads it once; a change takes a restart)
     get data() { return data; },

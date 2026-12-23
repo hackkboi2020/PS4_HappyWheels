@@ -20,11 +20,14 @@ const G = globalThis;
 const J = H5.js;
 const ui = J.ui;
 const K = J.kbm;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 const N = H5.gl;
 const { fill, ACCENT } = ui;
 
 const INTRO_MS = 3600, LEAVE_MS = 520, READY_FRAMES = 45, MIN_MS = 1500, GIVE_UP_MS = 25000;
+// the game is not started while the animation runs (it would make it stutter): Play starts it, a moment later so that
+// the "starting" text is on the screen before the game's scripts hold the frames up
+const BEGIN_DELAY_MS = 160, NET_TEST_FRAMES = 20;
 const TITLE = 'HAPPY WHEELS';
 const ITEMS = [
     { id: 'play', label: 'Play' },
@@ -63,7 +66,7 @@ const sfx = (name, o) => { const x = G.HW_SFX; return x && x.enabled ? x.play(na
 
 const L = {
     active: false, phase: 'intro', mode: 'menu', t0: 0, leaveAt: 0, sel: 0, confirmQuit: false,
-    boot: false, ready: false, loadedSignal: false, drawn0: 0, wantPlay: false, wantAt: 0, status: '', statusDirty: true,
+    boot: false, ready: false, loadedSignal: false, drawn0: 0, startedAt: 0, beginDue: 0, netTried: false, wantPlay: false, wantAt: 0, status: '', statusDirty: true,
     menuAt: 0, labelsDirty: true, hintsKey: '', tip: 0, tipAt: 0, size: '', a: null,
     events: [], pill: { y: 0, v: 0, init: false }, selAmt: ITEMS.map(() => 0), press: -1e9, lastFrame: 0, rollVoice: null,
 };
@@ -282,14 +285,47 @@ function itemAt(A, x, y)
 }
 
 // ---------------------------------------------------------------- what the game is doing
+const app = () => G.HW_APP || null;
+const appStarted = () => { const a = app(); return !a || !a.started || a.started(); };
+// the line under the menu before the game has been started: what the connection is like
+function idleText()
+{
+    const n = G.HW_NET && G.HW_NET.last, a = app();
+    if (!a || !a.online) return 'Press Play to start the game';
+    if (!n) return G.HW_NET && G.HW_NET.busy ? 'Press Play  -  checking the connection...' : 'Press Play to start the game';
+    if (n.ok) return 'Press Play  -  connected to totaljerkface.com';
+    const kept = H5.exists(H5.paths.data + '/web/version.json');
+    return kept ? 'No connection: levels need the internet. The copy on this PS4 will play' : 'No connection: the game downloads the first time. Connect the PS4 to the internet';
+}
+// begin the game (once; again only after it failed)
+function beginGame()
+{
+    L.beginDue = 0;
+    const a = app();
+    if (!a || !a.begin) return;
+    if (a.started && a.started() && !a.failed) return;
+    L.startedAt = H5.now();
+    L.drawn0 = H5.frameStats ? H5.frameStats()[1] : 0;
+    L.loadedSignal = false;
+    L.statusDirty = true;
+    a.begin();
+}
 function gameStatus(now)
 {
+    const a = app();
     const d = J.downloadStats || { pending: 0, bytes: 0, failed: 0 };
     const frames = H5.frameStats ? H5.frameStats()[1] - L.drawn0 : 0;
     if (L.ready) return { ready: true, text: 'Ready' };
+    if (L.beginDue) return { ready: false, text: 'Starting the game' };   // (Play was pressed: the game is begun in a moment)
+    if (!appStarted()) return { ready: false, idle: true, text: idleText() };
+    if (a && a.failed) return { ready: false, failed: true, text: a.failed };
     if (d.pending > 0) return { ready: false, text: 'Downloading the game from totaljerkface.com' + (d.bytes ? ':  ' + mb(d.bytes) : '') };
-    if (L.loadedSignal || (frames >= READY_FRAMES && now - L.t0 >= MIN_MS)) { L.ready = true; return { ready: true, text: 'Ready' }; }
-    return { ready: false, text: 'Starting the game' };
+    const ran = !a || !a.begin ? true : !!a.scriptsRan;   // (the game's scripts have run)
+    if (L.loadedSignal || (ran && frames >= READY_FRAMES && now - L.startedAt >= MIN_MS) || (ran && L.startedAt && now - L.startedAt > GIVE_UP_MS)) {
+        L.ready = true;
+        return { ready: true, text: 'Ready' };
+    }
+    return { ready: false, text: (a && a.step) || 'Starting the game' };
 }
 
 // ---------------------------------------------------------------- the clock the sounds keep
@@ -377,7 +413,7 @@ function renderLabels(A)
     ITEMS.forEach((it, i) => {
         let label = it.label;
         if (it.id === 'quit' && L.confirmQuit) label = 'Quit?  Press again';
-        if (it.id === 'play' && L.wantPlay) label = L.ready ? 'Starting...' : 'Starting...  press to skip';
+        if (it.id === 'play' && L.wantPlay) label = L.ready ? 'Starting...' : 'Loading...   Back to cancel';
         for (const [sp, ink, sub] of [[A.items[i].light, '#ffffff', 'rgba(255, 255, 255, 0.5)'], [A.items[i].dark, '#17171c', 'rgba(23, 23, 28, 0.65)']]) {
             const ctx = sp.begin(W, H);
             ctx.textBaseline = 'middle';
@@ -401,8 +437,11 @@ function renderStatus(A, text)
 {
     const ctx = A.status.begin(Math.ceil(900 * A.s), Math.ceil(40 * A.s));
     ctx.font = F(24 * A.s, false);
+    // a long line is made smaller to fit, not cut
+    const tw = ctx.measureText(text).width, room = ctx.canvas.width * 0.98;
+    if (tw > room) ctx.font = F(Math.max(12, 24 * A.s * room / tw), false);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = L.ready ? '#7ee6a0' : 'rgba(255, 255, 255, 0.82)';
+    ctx.fillStyle = L.ready ? '#7ee6a0' : L.failedNow ? '#ff9a94' : 'rgba(255, 255, 255, 0.82)';
     ctx.fillText(text, ctx.canvas.width / 2, 20 * A.s);
     A.status.commit();
 }
@@ -533,12 +572,15 @@ function drawScene(now, w, h, alpha)
     }
     // status
     const st = gameStatus(now);
-    const text = L.wantPlay && !st.ready ? st.text + '...' : st.text;
+    const text = L.wantPlay && !st.ready && !st.failed && !st.idle ? st.text + '...' : st.text;
+    L.failedNow = !!st.failed;
     if (text !== L.status || L.statusDirty) { L.status = text; L.statusDirty = false; renderStatus(A, text); }
     const barW = 420 * A.s, bx = (w - barW) / 2, by = L.mode === 'menu' ? l.barY : Math.round(h * 0.62);
     drawScaled(A.status, (w - A.status.w) / 2, by - 44 * A.s, A.status.w, A.status.h, alpha * m);
     fill(bx, by, barW, 6 * A.s, 1, 1, 1, 0.16 * alpha * m);
     if (st.ready) fill(bx, by, barW, 6 * A.s, 0.49, 0.9, 0.63, alpha * m);
+    else if (st.failed) fill(bx, by, barW, 6 * A.s, 0.95, 0.38, 0.35, alpha * m);
+    else if (st.idle) { /* waiting for Play: the bar stays empty */ }
     else {
         const chunk = barW * 0.3, cx = bx - chunk + ((now / 1100) % 1) * (barW + chunk);
         const x0 = Math.max(bx, cx), x1 = Math.min(bx + barW, cx + chunk);
@@ -571,7 +613,7 @@ function skip(now)
         L.events = L.events.filter(e => e.done || (e.flag !== 'intro' && e.flag !== 'menu'));
         if (L.mode === 'menu') scheduleMenu(now - L.t0);
     }
-    if (L.mode === 'intro') { L.wantPlay = true; L.wantAt = now; }
+    if (L.mode === 'intro') { L.wantPlay = true; L.wantAt = now; L.beginDue = now + BEGIN_DELAY_MS; }
 }
 function leave(now)
 {
@@ -584,9 +626,11 @@ function leave(now)
 }
 function play(now)
 {
-    if (L.ready || L.wantPlay) { leave(now); return; }   // (a second press while it waits: now)
+    if (L.ready) { leave(now); return; }
+    if (L.wantPlay) { sfx('denied'); return; }   // (it is still starting: the player does not go in before the game is there)
     L.wantPlay = true;
     L.wantAt = now;
+    L.beginDue = now + BEGIN_DELAY_MS;
     L.labelsDirty = true;
     sfx('accept');
 }
@@ -610,6 +654,12 @@ function run(id, now)
 function input(nav, now)
 {
     if (L.phase === 'leaving') return;
+    // once, a little after the first frames: is there a connection? (shown under the menu)
+    if (L.boot && !L.netTried && G.HW_NET && H5.frameStats && H5.frameStats()[1] - L.drawn0 >= NET_TEST_FRAMES) {
+        L.netTried = true;
+        if (!appStarted()) G.HW_NET.test(() => { L.statusDirty = true; });
+    }
+    if (L.beginDue && now >= L.beginDue) beginGame();
     if (L.phase === 'intro' && now - L.t0 >= INTRO_MS) skip(now);
     if (L.phase === 'intro') {
         const any = nav.accept || nav.back || nav.padPressed || nav.mouse.clicked || nav.keys.some(e => e.down);
@@ -618,8 +668,16 @@ function input(nav, now)
     }
     // the game came up while the animation was the only thing to wait for
     const st = gameStatus(now);
-    if (L.wantPlay && (st.ready || now - L.wantAt > GIVE_UP_MS)) { leave(now); return; }
-    if (L.mode === 'intro') { if (nav.accept || nav.mouse.clicked || nav.padPressed) leave(now); return; }
+    if (L.wantPlay && st.ready) { leave(now); return; }
+    if (L.wantPlay && st.failed) {
+        // it did not come up: back to the menu, with the reason on the screen, and Play tries again
+        L.wantPlay = false;
+        L.beginDue = 0;
+        L.labelsDirty = true;
+        if (L.mode === 'intro') L.mode = 'menu';
+        sfx('denied');
+    }
+    if (L.mode === 'intro') return;
     const A = L.a;
     const m = nav.mouse;
     const moveTo = i => { if (i === L.sel) return; L.sel = i; L.confirmQuit = false; L.labelsDirty = true; sfx('move', { vary: 0.06 }); };
@@ -631,7 +689,7 @@ function input(nav, now)
         if (m.clicked && i >= 0) { moveTo(i); run(ITEMS[i].id, now); return; }
     }
     if (nav.accept) run(ITEMS[L.sel].id, now);
-    if (nav.back && L.wantPlay) { L.wantPlay = false; L.labelsDirty = true; sfx('back'); }
+    if (nav.back && L.wantPlay) { L.wantPlay = false; L.beginDue = 0; L.labelsDirty = true; sfx('back'); }
     else if (nav.back && L.confirmQuit) { L.confirmQuit = false; L.labelsDirty = true; sfx('back'); }
 }
 
@@ -674,6 +732,9 @@ function show(opts = {})
     L.phase = opts.intro === false ? 'menu' : 'intro';
     L.menuAt = L.phase === 'menu' ? L.t0 : L.t0 + INTRO_MS - 700;
     L.wantPlay = false;
+    L.beginDue = 0;
+    L.startedAt = 0;
+    L.netTried = !L.boot;
     L.confirmQuit = false;
     L.sel = 0;
     L.status = '';
@@ -703,18 +764,22 @@ if (G.hwNative && typeof G.hwNative.loaded === 'function') {
 
 // the first frame: open it (before then there is nothing to draw on)
 let started = false;
+// returns true when the launcher takes over (the game is then started from Play), false when it is off
+let takesOver = false;
 function start()
 {
-    if (started) return;
+    if (started) return takesOver;
     started = true;
     if (G.HW_SFX) G.HW_SFX.warm();   // (the sounds are made over the first frames)
-    if (S.get('launcher.mode') === 'off') { H5.log(1, 'launcher: off'); return; }
+    if (S.get('launcher.mode') === 'off') { H5.log(1, 'launcher: off'); return false; }
+    takesOver = true;
     let done = false;
     J.beforeFrame.push(() => {
         if (done) return;
         done = true;
         show({ boot: true });
     });
+    return true;
 }
 
 G.HW_LAUNCHER = { start, show, state: L, screen };

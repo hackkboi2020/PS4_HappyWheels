@@ -88,12 +88,15 @@ function run(v, fallback)
         el.addEventListener('error', () => {
             H5.log(3, 'app: ' + src + ' could not be loaded');
             if (fallback) { run(fallback, null); return; }
-            say('Happy Wheels could not be downloaded. Check the internet connection and start it again.', 600000);
+            G.HW_APP.failed = 'Happy Wheels could not be downloaded. Check the internet connection, then press Play to try again.';
+            say(G.HW_APP.failed, 8000);
         });
         G.document.body.appendChild(el);
     };
     add(deps, () => add(index, () => {
         H5.log(1, 'app: the game\'s scripts (' + v.index.slice(0, 8) + ') ran ' + Math.round(H5.now() - t0) + ' ms after the start');
+        G.HW_APP.failed = null;
+        G.HW_APP.scriptsRan = true;   // (the launcher waits for this before it lets go of the player)
         H5.mkdirs(CACHE);
         H5.writeFile(CACHE + 'version.json', JSON.stringify(v));
         pruneScripts(v);
@@ -101,23 +104,29 @@ function run(v, fallback)
     }));
 }
 
+let documentIsLoaded = false;
 G.HW_APP.start = function () {
     // (as on the site: the page has loaded before its scripts come)
-    J.documentLoaded();
+    if (!documentIsLoaded) { documentIsLoaded = true; J.documentLoaded(); }
+    G.HW_APP.failed = null;
+    G.HW_APP.step = 'Checking totaljerkface.com for a newer game';
     const kept = readJSON(CACHE + 'version.json');
     latest(v => {
         if (v) {
             const isNew = !valid(kept) || kept.index !== v.index || kept.dependencies !== v.dependencies;
             H5.log(1, 'app: the site\'s game: index ' + v.index + (isNew ? (valid(kept) ? ' (new: was ' + kept.index + ')' : ' (first start)') : ' (as kept)'));
             // a new version that fails to come: the kept one still plays
+            G.HW_APP.step = isNew ? 'Getting the game' : 'Starting the game';
             run(v, isNew && valid(kept) && scripts(kept).every(p => H5.exists(CACHE + p)) ? kept : null);
         } else if (valid(kept)) {
             H5.log(1, 'app: offline: the kept version (' + kept.index + ')');
             say('No connection to totaljerkface.com: playing the copy on this PS4', 6000);
+            G.HW_APP.step = 'No connection: starting the copy on this PS4';
             run(kept, null);
         } else {
             H5.log(3, 'app: offline, and nothing kept yet');
-            say('Happy Wheels downloads the game the first time it starts: connect to the internet and start it again', 600000);
+            G.HW_APP.failed = 'No connection to totaljerkface.com, and the game is not on this PS4 yet: it downloads the first time. Connect the PS4 to the internet, then press Play.';
+            say(G.HW_APP.failed, 8000);
         }
     });
 };

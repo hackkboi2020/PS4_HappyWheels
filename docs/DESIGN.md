@@ -208,3 +208,14 @@ in the repository, never in a release.
   `<data>/sounds/` wins over both. The launcher's animation fires its sounds from the same clock as
   its drawing; the wheel's pass-by uses the set's `pass` recording if there is one, else the roll.
   `app/sounds/recorded/` holds recordings that are not ours to publish and is in `.gitignore`.
+
+## Starting the game (v00.09)
+
+`app/main.js` does not call the edition's `HW_APP.start()` itself. It wraps it as `HW_APP.begin()` and asks the launcher
+(`HW_LAUNCHER.start()`) whether it takes over: if it does, the launcher calls `begin()` after Play (or after the animation in
+"animation only" mode), 160 ms later so that its "Starting" text is drawn before the game's scripts hold the frames up. If the
+launcher is off, `begin()` runs at once. `begin()` runs once; it may run again only after `HW_APP.failed` was set.
+The launcher lets the player in when `hwNative.loaded` fires, or when `HW_APP.scriptsRan` is set and 45 frames have passed.
+
+Names: `HW_SETTINGS` is the game's own config (set by `online.js` / `steam.js`); the port's settings are `HW_PREFS`.
+`scripts/check.sh` fails if any other file assigns `HW_SETTINGS`.

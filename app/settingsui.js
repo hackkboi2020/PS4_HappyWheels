@@ -13,7 +13,7 @@ const G = globalThis;
 const J = H5.js;
 const ui = J.ui;
 const K = J.kbm;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 const raw = H5.padState;
 const { font, ACCENT, fill, buttonIcon } = ui;
 
@@ -61,10 +61,26 @@ function videoRows()
     ];
 }
 
+// which devices play the game: each on or off, both at once is fine, one always stays on
+function deviceToggle(label, path, other, help)
+{
+    return { type: 'toggle', label, path, help, get: () => S.get(path), set: v => {
+        if (!v && !S.get(other)) { ui.toast && ui.toast('One of them has to stay on', 2200); return; }
+        S.set(path, v);
+    } };
+}
+const inputRows = () => [
+    header('Who plays the game'),
+    deviceToggle('Use the controller', 'input.pad', 'input.kbm', 'Turn off to ignore the controller while playing. The menus still answer to it.'),
+    deviceToggle('Use a keyboard and mouse', 'input.kbm', 'input.pad', 'Turn off to ignore the keyboard and mouse while playing. The menus still answer to them.'),
+    info('Both can be on together: use whichever you pick up. One always stays on.', 'dim'),
+];
+
 function padRows()
 {
     if (!G.HW_APP.online) return [header('Controller'), info('This is the Steam edition: the game\'s own controller settings (in the game) are used.'), choice('Light bar', Object.keys(S.LIGHTBARS).map(k => [cap(k), k]), () => S.get('controller.lightbar'), v => S.set('controller.lightbar', v), 'The colour of the controller\'s light.', 'controller.lightbar')];
     return [
+        ...inputRows(),
         header('Buttons'),
         ...S.ACTIONS.map(a => bind('pad', a)),
         header('Feel'),
@@ -79,6 +95,7 @@ function kbmRows()
 {
     const online = G.HW_APP.online;
     return [
+        ...inputRows(),
         header('Keys'),
         ...(online ? S.ACTIONS.map(a => bind('kbm', a)) : [info('This is the Steam edition: the game\'s own key settings are used.')]),
         header('Mouse and typing'),
@@ -147,9 +164,13 @@ function debugRows()
         header('Log'),
         toggle('Log input', 'debug.logInput', 'Writes each button and key pressed to the log (never what is typed into a text field).'),
         action('Write a state snapshot to the log', () => G.HW_DEBUG && G.HW_DEBUG.snapshot(), { help: 'Sizes, devices and settings (no password) in one go: send it along with a bug report.' }),
+        header('Connection'),
+        info(() => G.HW_NET ? (G.HW_NET.busy ? 'Testing...' : G.HW_NET.last ? G.HW_NET.describe(G.HW_NET.last) : 'Not tested yet.') : 'Not available.'),
+        action('Test the connection to totaljerkface.com', () => { if (!G.HW_NET) return; ui.toast && ui.toast('Testing the connection...', 1500); G.HW_NET.test(r => { ui.toast && ui.toast(G.HW_NET.describe(r), 4500); }); }, { help: 'Asks the game\'s site for its version number: if that works, levels can load.' }),
         header('Tools'),
+        G.HW_APP.online ? action('Delete the downloaded game files', () => { try { H5.remove(H5.paths.data + '/web'); ui.toast && ui.toast('Deleted. The game downloads again the next time it starts', 4500); } catch (e) { ui.toast && ui.toast('Could not delete: ' + e.message, 4500); } }, { confirm: true, help: 'Clears the game copy kept on this PS4 (not your settings or your sign-in). It is fetched again at the next start.' }) : null,
         action('Restart the game', restartGame, { confirm: true }),
-    ];
+    ].filter(Boolean);
 }
 
 function aboutRows()

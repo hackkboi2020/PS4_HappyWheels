@@ -10,7 +10,7 @@ const G = globalThis;
 const J = H5.js;
 const ui = J.ui;
 const K = J.kbm;
-const S = G.HW_SETTINGS;
+const S = G.HW_PREFS;
 const raw = H5.padState;
 
 const BUTTONS = ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Touch', 'Options', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right'];
